@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClassDobo - Dziennik i Tablica Interaktywna</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- LEWY PASEK (SIDEBAR) -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <span class="logo-icon">📚</span>
+          <h1>ClassDobo</h1>
+        </div>
+        
+        <button id="btn-open-tablica" class="btn btn-tablica btn-full">
+          <span>🎨</span> Tablica Interaktywna
+        </button>
+
+        <button id="btn-open-class-modal" class="btn btn-primary btn-full mt-2">
+          <span class="btn-icon">+</span> Nowa klasa
+        </button>
+      </div>
+
+      <div class="sidebar-content">
+        <span class="sidebar-title">Moje Klasy</span>
+        <ul id="class-list" class="class-list">
+          <!-- Klasy renderowane dynamicznie -->
+        </ul>
+      </div>
+    </aside>
+
+    <!-- PRAWY OBSZAR ROBOCZY -->
+    <main class="main-workspace">
+      <!-- Nagłówek aktywnej klasy -->
+      <header class="workspace-header">
+        <div id="active-class-header" class="active-class-info">
+          <h2>Wybierz lub stwórz klasę</h2>
+          <p>Kliknij klasę z menu po lewej stronie, aby zarządzać uczniami.</p>
+        </div>
+        
+        <div class="workspace-actions" id="workspace-actions" style="display: none;">
+          <button class="btn btn-attendance" id="btn-attendance">📋 Frekwencja</button>
+          <button class="btn btn-random" id="btn-random-student">🎲 Wylosuj</button>
+          <button class="btn btn-secondary" id="btn-add-desk">➕ Postaw ławkę</button>
+          <button class="btn btn-primary" id="btn-open-student-modal">👤 Dodaj ucznia</button>
+          
+          <div class="view-toggle">
+            <button class="toggle-btn active" id="view-mode-desks">🪑 Sala 2D</button>
+            <button class="toggle-btn" id="view-mode-grid">📇 Lista</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Sekcja widoku uczniów / ławek -->
+      <section class="students-container" id="students-container" style="display: none;">
+        
+        <!-- WIDOK SALI LEKCYJNEJ (KWADRATOWE ŁAWKI 2D + POCZEKALNIA) -->
+        <div id="desks-workspace" class="classroom-layout">
+          <div class="classroom-grid-wrapper">
+            <div class="blackboard-indicator">🖥️ TABLICA SZKOLNA / NAUCZYCIEL</div>
+            <div class="desks-grid-2d" id="desks-grid-2d">
+              <!-- Ławki 2D generowane z JS -->
+            </div>
+          </div>
+
+          <!-- Pasek boczny z nieprzypisanymi uczniami -->
+          <aside class="unassigned-sidebar">
+            <h3>Nieprzypisani uczniowie (<span id="unassigned-count">0</span>)</h3>
+            <p class="help-text">Przeciągnij ucznia na wolne miejsce w ławce</p>
+            <div class="unassigned-list" id="unassigned-list">
+              <!-- Uczniowie bez ławki -->
+            </div>
+          </aside>
+        </div>
+
+        <!-- Widok Kart (Tradycyjny Grid) -->
+        <div id="cards-workspace" class="students-grid" style="display: none;">
+          <!-- Kafelki uczniów -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CUSTOM CONTEXT MENU (MENU POD PRAWYM PRZYCISKIEM MYSZY) -->
+  <div id="desk-context-menu" class="custom-context-menu">
+    <ul>
+      <li id="ctx-swap-students">🔀 Zamień uczniów miejscami</li>
+      <li id="ctx-clear-desk">🧹 Opróżnij ławkę</li>
+      <li class="danger" id="ctx-delete-desk">🗑️ Usuń ławkę</li>
+    </ul>
+  </div>
+
+  <!-- MODALE -->
+  <div id="modal-class" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Stwórz nową klasę</h3>
+        <button class="btn-close" onclick="closeModal('modal-class')">&times;</button>
+      </div>
+      <form id="form-add-class">
+        <div class="form-group">
+          <label for="class-grade">Poziom / Klasa (1 - 8)</label>
+          <select id="class-grade" required>
+            <option value="" disabled selected>Wybierz poziom...</option>
+            <option value="1">Klasa 1</option>
+            <option value="2">Klasa 2</option>
+            <option value="3">Klasa 3</option>
+            <option value="4">Klasa 4</option>
+            <option value="5">Klasa 5</option>
+            <option value="6">Klasa 6</option>
+            <option value="7">Klasa 7</option>
+            <option value="8">Klasa 8</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="class-name">Nazwa / Oznaczenie klasy</label>
+          <input type="text" id="class-name" placeholder="np. 4A lub Matematyka" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-class')">Anuluj</button>
+          <button type="submit" class="btn btn-primary">Utwórz klasę</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-student" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Dodaj ucznia</h3>
+        <button class="btn-close" onclick="closeModal('modal-student')">&times;</button>
+      </div>
+      <form id="form-add-student">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="student-firstname">Imię</label>
+            <input type="text" id="student-firstname" placeholder="np. Jan" required>
+          </div>
+          <div class="form-group">
+            <label for="student-lastname">Nazwisko</label>
+            <input type="text" id="student-lastname" placeholder="np. Kowalski" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Wybierz profilowe (1.jpg - 10.jpg)</label>
+          <div class="avatar-selector" id="avatar-selector"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-student')">Anuluj</button>
+          <button type="submit" class="btn btn-primary">Dodaj ucznia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PROFILU UCZNIA Z PRZYCISKIEM USUŃ -->
+  <div id="modal-student-details" class="modal-overlay">
+    <div class="modal-box modal-lg">
+      <div class="modal-header student-profile-header">
+        <div class="student-profile-info">
+          <img id="detail-student-avatar" src="" alt="" class="student-avatar-lg">
+          <div>
+            <h3 id="detail-student-name">Imię Nazwisko</h3>
+            <span id="detail-student-avg" class="badge-avg">Średnia: -</span>
+          </div>
+        </div>
+        <div class="student-profile-actions">
+          <button id="btn-delete-student" class="btn-danger-sm">🗑️ Usuń</button>
+          <button class="btn-close" onclick="closeModal('modal-student-details')">&times;</button>
+        </div>
+      </div>
+
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="tab-grades">⭐ Oceny</button>
+        <button class="tab-btn" data-tab="tab-remarks">📝 Uwagi</button>
+        <button class="tab-btn" data-tab="tab-history">📜 Co było dane (Historia)</button>
+      </div>
+
+      <div class="tab-content">
+        <div id="tab-grades" class="tab-pane active">
+          <p class="tab-description">Wybierz ocenę z plusami/minusami oraz opcjonalny tytuł:</p>
+          <div class="form-group">
+            <label for="grade-description">Za co ocena (opcjonalnie):</label>
+            <input type="text" id="grade-description" placeholder="np. Sprawdzian, Kartkówka">
+          </div>
+          <div class="grade-picker-grid" id="grade-picker"></div>
+        </div>
+
+        <div id="tab-remarks" class="tab-pane">
+          <form id="form-add-remark">
+            <div class="form-group">
+              <label>Typ uwagi:</label>
+              <div class="remark-type-selector">
+                <label class="radio-badge positive">
+                  <input type="radio" name="remarkType" value="positive" checked> Pozytywna 👍
+                </label>
+                <label class="radio-badge negative">
+                  <input type="radio" name="remarkType" value="negative"> Negatywna 👎
+                </label>
+                <label class="radio-badge neutral">
+                  <input type="radio" name="remarkType" value="neutral"> Neutralna 💬
+                </label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="remark-text">Treść uwagi:</label>
+              <textarea id="remark-text" rows="3" placeholder="Wpisz opis zachowania..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Dodaj uwagę</button>
+          </form>
+        </div>
+
+        <div id="tab-history" class="tab-pane">
+          <div class="history-list" id="history-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OKNO WYLOSOWANEGO UCZNIA -->
+  <div id="modal-random-student" class="modal-overlay">
+    <div class="modal-box random-modal-box">
+      <div class="modal-header">
+        <h3>🎲 Losowanie ucznia do odpowiedzi</h3>
+        <button class="btn-close" onclick="closeModal('modal-random-student')">&times;</button>
+      </div>
+      <div class="random-picker-content">
+        <div class="random-avatar-wrapper">
+          <img id="random-avatar" src="avatars/1.jpg" alt="Avatar" class="random-avatar">
+        </div>
+        <h2 id="random-name" class="random-name">Losowanie...</h2>
+        <p id="random-status" class="random-status">Kto zostanie dzisiaj wywołany?</p>
+        <div class="random-actions">
+          <button id="btn-spin-again" class="btn btn-random">🎲 Losuj ponownie</button>
+          <button id="btn-open-random-profile" class="btn btn-primary" style="display: none;">👤 Otwórz profil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PEŁNOEKRANOWA INTERAKTYWNA TABLICA -->
+  <div id="whiteboard-overlay" class="whiteboard-overlay">
+    <canvas id="whiteboard-canvas"></canvas>
+    <div class="board-island-toolbar">
+      <div class="tool-group">
+        <button class="island-btn active" id="tool-pen" title="Pędzel">✏️</button>
+        <button class="island-btn" id="tool-line" title="Prosta Linia">📏</button>
+        <button class="island-btn" id="tool-rect" title="Prostokąt">🔲</button>
+        <button class="island-btn" id="tool-circle" title="Koło">⭕</button>
+        <button class="island-btn" id="tool-eraser" title="Gumka">🧹</button>
+      </div>
+
+      <div class="island-divider"></div>
+
+      <div class="color-palette">
+        <button class="color-dot active" data-color="#000000" style="background: #000000;"></button>
+        <button class="color-dot" data-color="#6366f1" style="background: #6366f1;"></button>
+        <button class="color-dot" data-color="#ef4444" style="background: #ef4444;"></button>
+        <button class="color-dot" data-color="#10b981" style="background: #10b981;"></button>
+        <button class="color-dot" data-color="#f59e0b" style="background: #f59e0b;"></button>
+        <button class="color-dot" data-color="#ffffff" style="background: #ffffff; border: 1px solid #cbd5e1;"></button>
+
+        <div class="custom-color-picker" title="Wybierz własny kolor">
+          <input type="color" id="picker-color-native" value="#6366f1">
+        </div>
+        <input type="text" id="picker-color-hex" value="#6366f1" class="hex-input" title="Wpisz kod HEX">
+      </div>
+
+      <div class="island-divider"></div>
+
+      <div class="size-group">
+        <span class="size-icon">✏️</span>
+        <input type="range" id="brush-size" min="2" max="40" value="5">
+      </div>
+
+      <div class="island-divider"></div>
+
+      <div class="action-group">
+        <button class="btn-island-action btn-danger-soft" id="btn-clear-board">🗑️ Wyczyść</button>
+        <button class="btn-island-action btn-close-board" id="btn-close-board">❌ Wyjdź (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
