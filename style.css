@@ -595,3 +595,156 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
   background: #111;
   color: #fff;
 }
+/* ===================== EKRAN WYBORU PROFILU ===================== */
+.profile-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.profile-screen.hidden {
+  display: none;
+}
+
+.profile-box {
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+}
+
+.profile-box h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  color: #111;
+}
+
+.profile-box p {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+.profile-btn {
+  display: block;
+  width: 100%;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #111;
+  background: #fff;
+  color: #111;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.profile-btn:hover {
+  background: #111;
+  color: #fff;
+}
+
+.profile-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.profile-error {
+  color: #a00;
+  font-size: 0.82rem;
+  min-height: 1.2em;
+}
+
+/* ===================== AKTYWNY PROFIL W NAGŁÓWKU ===================== */
+.active-profile {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+/* ===================== BAZOWY WYGLĄD APLIKACJI (jeśli style.css został uszkodzony) ===================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #111;
+  background: #fff;
+  line-height: 1.5;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #111;
+}
+
+.app-header h1 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.tabs {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid #111;
+  background: #fff;
+}
+
+.tab-btn {
+  flex: 1 1 0;
+  background: #fff;
+  border: none;
+  border-right: 1px solid #ddd;
+  padding: 0.85rem 0.5rem;
+  font-size: 0.9rem;
+  color: #555;
+  text-align: center;
+  border-bottom: 3px solid transparent;
+}
+
+.tab-btn:last-child {
+  border-right: none;
+}
+
+.tab-btn.active {
+  color: #111;
+  border-bottom-color: #111;
+  font-weight: 600;
+}
+
+.app-main {
+  flex: 1;
+  padding: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
