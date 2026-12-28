@@ -551,3 +551,47 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .student-avatar { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; background-color: #f1f5f9; border: 3px solid var(--primary-light); margin-bottom: 10px; }
 .student-name { font-size: 14px; font-weight: 700; color: var(--text-dark); text-align: center; margin-bottom: 4px; }
 .badge-avg { background-color: #f1f5f9; padding: 4px 8px; border-radius: 12px; font-weight: 600; font-size: 11px; color: var(--primary); }
+
+.profile-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.profile-screen.hidden { display: none; }
+
+.profile-box {
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+}
+.profile-box h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+.profile-box p {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+.profile-btn {
+  display: block;
+  width: 100%;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #111;
+  background: #fff;
+  color: #111;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.profile-btn:hover {
+  background: #111;
+  color: #fff;
+}
