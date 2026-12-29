@@ -1,5 +1,6 @@
 // STRUKTURA DANYCH V3.5 Z PEŁNĄ OBSŁUGĄ ŁAWEK, TABLICY, OCEN, UWAG, FREKWENCJI I LOSOWANIA
 const STORAGE_KEY = 'classDoboData_v3_5';
+const PROFILE_KEY = 'classDoboActiveProfile';
 
 let appData = {
   classes: [],
@@ -9,6 +10,12 @@ let appData = {
   viewMode: 'desks',
   attendanceMode: false
 };
+
+let activeProfileId = null;
+let profiles = [];
+let profileSaveTimer = null;
+let pendingProfileSave = null;
+let profileSaveQueue = Promise.resolve();
 
 const GRADE_OPTIONS = ["1", "1+", "2-", "2", "2+", "3-", "3", "3+", "4-", "4", "4+", "5-", "5", "5+", "6-", "6"];
 
@@ -20,25 +27,192 @@ let pickedRandomStudentId = null;
 let canvas, ctx, isDrawing = false, currentTool = 'pen', currentColor = '#000000', currentLineWidth = 5, startX = 0, startY = 0, snapshot = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-  loadFromLocalStorage();
   initAvatarPicker();
   initGradePicker();
   initWhiteboard();
   initContextMenu();
   setupEventListeners();
   setupTabSystem();
-  renderClasses();
-  renderActiveWorkspace();
+  initializeProfiles()
+    .then(() => {
+      renderClasses();
+      renderActiveWorkspace();
+    })
+    .catch(error => {
+      setProfileStatus(`Błąd połączenia z bazą: ${error.message}`, true);
+      console.error('Nie udało się załadować profili:', error);
+    });
 });
 
 function saveToLocalStorage() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  if (!activeProfileId) return;
+
+  pendingProfileSave = {
+    profileId: activeProfileId,
+    data: JSON.parse(JSON.stringify(appData))
+  };
+  setProfileStatus('Zapisywanie zmian...');
+  clearTimeout(profileSaveTimer);
+  profileSaveTimer = setTimeout(() => {
+    profileSaveTimer = null;
+    persistPendingProfileSave().catch(() => {});
+  }, 400);
 }
 
-function loadFromLocalStorage() {
-  const data = localStorage.getItem(STORAGE_KEY);
-  if (data) {
-    try { appData = JSON.parse(data); } catch (e) { console.error(e); }
+function setProfileStatus(message, isError = false) {
+  const status = document.getElementById('profile-sync-status');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+
+async function profileApiRequest(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers
+    }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || `Żądanie nie powiodło się (${response.status})`);
+  }
+  return result;
+}
+
+function persistPendingProfileSave() {
+  if (!pendingProfileSave) return profileSaveQueue;
+
+  const save = pendingProfileSave;
+  pendingProfileSave = null;
+  profileSaveQueue = profileSaveQueue
+    .catch(() => {})
+    .then(() => profileApiRequest(`/api/profiles/${encodeURIComponent(save.profileId)}/data`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: save.data })
+    }))
+    .then(() => {
+      if (activeProfileId === save.profileId) setProfileStatus('Zapisano w Supabase.');
+    })
+    .catch(error => {
+      if (activeProfileId === save.profileId) {
+        setProfileStatus(`Błąd zapisu: ${error.message}`, true);
+      }
+      if (!pendingProfileSave) pendingProfileSave = save;
+      console.error('Nie udało się zapisać profilu:', error);
+      throw error;
+    });
+  return profileSaveQueue;
+}
+
+async function flushPendingProfileSave() {
+  clearTimeout(profileSaveTimer);
+  profileSaveTimer = null;
+  await persistPendingProfileSave();
+}
+
+function hydrateProfileData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Dane profilu w Supabase mają nieprawidłowy format.');
+  }
+  if (data.classes !== undefined && !Array.isArray(data.classes)) {
+    throw new Error('Lista klas w profilu ma nieprawidłowy format.');
+  }
+
+  const loaded = {
+    classes: [],
+    activeClassId: null,
+    activeStudentId: null,
+    selectedAvatar: '1.jpg',
+    viewMode: 'desks',
+    attendanceMode: false,
+    ...data
+  };
+  if (!loaded.classes.some(classItem => classItem.id === loaded.activeClassId)) {
+    loaded.activeClassId = null;
+  }
+  return loaded;
+}
+
+async function loadProfileData(profileId) {
+  const result = await profileApiRequest(`/api/profiles/${encodeURIComponent(profileId)}/data`);
+  return hydrateProfileData(result.data);
+}
+
+async function initializeProfiles() {
+  profiles = await profileApiRequest('/api/profiles');
+  const buttons = document.getElementById('profile-buttons');
+  buttons.replaceChildren();
+
+  if (!profiles.length) {
+    setProfileStatus('Nie znaleziono profili w tabeli profiles.', true);
+    return;
+  }
+
+  const preferredOrder = ['Igor', 'Hania'];
+  profiles.sort((a, b) => {
+    const aOrder = preferredOrder.indexOf(a.name);
+    const bOrder = preferredOrder.indexOf(b.name);
+    return (aOrder < 0 ? preferredOrder.length : aOrder)
+      - (bOrder < 0 ? preferredOrder.length : bOrder)
+      || a.name.localeCompare(b.name, 'pl');
+  });
+  profiles.forEach(profile => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'profile-button';
+    button.textContent = profile.name;
+    button.dataset.profileId = profile.id;
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => switchProfile(profile));
+    buttons.appendChild(button);
+  });
+
+  const savedId = localStorage.getItem(PROFILE_KEY);
+  const selectedProfile = profiles.find(profile => profile.id === savedId)
+    || profiles.find(profile => profile.name === 'Igor')
+    || profiles[0];
+  appData = await loadProfileData(selectedProfile.id);
+  activeProfileId = selectedProfile.id;
+  localStorage.setItem(PROFILE_KEY, activeProfileId);
+  updateProfileButtons();
+  setProfileStatus(`Profil: ${selectedProfile.name}`);
+}
+
+function updateProfileButtons() {
+  document.querySelectorAll('.profile-button').forEach(button => {
+    const isActive = button.dataset.profileId === activeProfileId;
+    button.classList.toggle('active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+async function switchProfile(profile) {
+  const previousProfileId = activeProfileId;
+  const nextProfileId = profile.id;
+  if (!nextProfileId || nextProfileId === previousProfileId) return;
+
+  const layout = document.querySelector('.app-layout');
+  layout.inert = true;
+  setProfileStatus('Ładowanie profilu...');
+  try {
+    await flushPendingProfileSave();
+    const nextData = await loadProfileData(nextProfileId);
+    appData = nextData;
+    activeProfileId = nextProfileId;
+    localStorage.setItem(PROFILE_KEY, activeProfileId);
+    renderClasses();
+    renderActiveWorkspace();
+    updateProfileButtons();
+    setProfileStatus(`Profil: ${profile.name}`);
+  } catch (error) {
+    activeProfileId = previousProfileId;
+    updateProfileButtons();
+    setProfileStatus(`Nie udało się zmienić profilu: ${error.message}`, true);
+    console.error('Nie udało się przełączyć profilu:', error);
+  } finally {
+    layout.inert = false;
   }
 }
 
